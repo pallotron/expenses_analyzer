@@ -25,6 +25,22 @@ interface GenerateContentBody {
   candidates?: { content?: { parts?: ({ text?: unknown } | null)[] } }[];
 }
 
+/** A code such as PERMISSION_DENIED or BILLING_DISABLED: safe to log. */
+const CODE = /^[A-Z][A-Z0-9_]{0,63}$/;
+
+/**
+ * The status and ErrorInfo reasons from a Google error body, which say why a
+ * call was refused. Only values shaped like codes are kept: the free-text
+ * message can name the project, and anything else is not trusted into a log.
+ */
+function errorCodes(body: unknown): string[] {
+  const error = (body as { error?: { status?: unknown; details?: unknown } } | null)?.error;
+  const reasons = Array.isArray(error?.details)
+    ? error.details.map((d) => (d as { reason?: unknown } | null)?.reason)
+    : [];
+  return [error?.status, ...reasons].filter((c): c is string => typeof c === "string" && CODE.test(c));
+}
+
 export function geminiClient(apiKey: string, model: string, fetchImpl?: typeof fetch): GenerateText {
   return async (prompt) => {
     let res: Response;
@@ -42,7 +58,8 @@ export function geminiClient(apiKey: string, model: string, fetchImpl?: typeof f
       throw new GeminiCallError(null);
     }
     if (!res.ok) {
-      console.warn(`gemini: HTTP ${res.status}`);
+      const codes = errorCodes(await res.json().catch(() => null));
+      console.warn(["gemini: HTTP " + res.status, ...codes].join(" "));
       throw new GeminiCallError(res.status);
     }
     const body = await res.json().catch(() => null) as GenerateContentBody | null;

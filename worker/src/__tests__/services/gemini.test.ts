@@ -43,6 +43,35 @@ describe("geminiClient", () => {
     expect(logged).not.toContain("secret-prompt");
   });
 
+  it("logs Google's error status and reason codes, but not its message", async () => {
+    const body = {
+      error: {
+        code: 403,
+        message: "Billing for project 12345 is disabled; key secret-key",
+        status: "PERMISSION_DENIED",
+        details: [
+          { "@type": "type.googleapis.com/google.rpc.ErrorInfo", reason: "BILLING_DISABLED", domain: "googleapis.com" },
+          { "@type": "type.googleapis.com/google.rpc.Help", links: [] },
+        ],
+      },
+    };
+    const generate = geminiClient("secret-key", "m", (async () => new Response(JSON.stringify(body), { status: 403 })) as unknown as typeof fetch);
+    const e = await generate("p").catch((x) => x);
+    expect(e).toBeInstanceOf(GeminiCallError);
+    expect(e.status).toBe(403);
+    expect(warn).toHaveBeenCalledWith("gemini: HTTP 403 PERMISSION_DENIED BILLING_DISABLED");
+    const logged = JSON.stringify(warn.mock.calls);
+    expect(logged).not.toContain("secret-key");
+    expect(logged).not.toContain("12345");
+  });
+
+  it("logs only codes that look like codes, whatever the error body holds", async () => {
+    const body = { error: { status: "not a code secret-key", details: [{ reason: "BAD reason" }, { reason: 7 }, null] } };
+    const generate = geminiClient("k", "m", (async () => new Response(JSON.stringify(body), { status: 400 })) as unknown as typeof fetch);
+    await generate("p").catch(() => {});
+    expect(warn).toHaveBeenCalledWith("gemini: HTTP 400");
+  });
+
   it("throws GeminiCallError without a status when fetch itself fails", async () => {
     const generate = geminiClient("k", "m", (async () => { throw new TypeError("network down"); }) as unknown as typeof fetch);
     const e = await generate("p").catch((x) => x);

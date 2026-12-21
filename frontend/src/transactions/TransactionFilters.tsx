@@ -87,9 +87,9 @@ export function TransactionFilters(props: {
       <div className={props.desktop ? "grid grid-cols-3 gap-3 lg:grid-cols-5" : "grid grid-cols-2 gap-3"}>
         <DebouncedInput label="From" name="from" type="date" value={p.from} onChange={onChange} />
         <DebouncedInput label="To" name="to" type="date" value={p.to} onChange={onChange} />
-        <DebouncedInput label="Merchant" name="merchant" placeholder='contains… ("exact")' value={p.merchant} onChange={onChange} />
-        <DebouncedInput label="Category" name="category" list="tx-categories" placeholder='contains… ("exact")' value={p.category} onChange={onChange} />
-        <DebouncedInput label="Tags" name="tags" list="tx-tags" placeholder="contains…" value={p.tags} onChange={onChange} />
+        <DebouncedInput label="Merchant" name="merchant" placeholder='"exact" or -not' value={p.merchant} onChange={onChange} />
+        <DebouncedInput label="Category" name="category" list="tx-categories" placeholder='"exact" or -not' value={p.category} onChange={onChange} />
+        <DebouncedInput label="Tags" name="tags" list="tx-tags" placeholder="contains… (-not)" value={p.tags} onChange={onChange} />
         {!props.desktop && amountInputs}
       </div>
       <datalist id="tx-categories">{props.lookups?.categories.map((c) => <option key={c} value={`"${c}"`} />)}</datalist>

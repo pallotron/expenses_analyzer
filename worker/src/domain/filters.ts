@@ -6,7 +6,8 @@
  * double quotes must match the whole field. That is how a Summary drill-down
  * asks for merchant "NS" without also getting "Bunsen". For tags the field is
  * the whole comma-separated cell, so a quoted tag only matches a row carrying
- * that tag alone.
+ * that tag alone. A leading "-" excludes instead: "-travel:" keeps the rows
+ * whose tags do not contain "travel:", untagged ones included.
  *
  * Text matching runs here rather than in SQL: SQLite's lower() only folds
  * ASCII, and merchant names are not all ASCII.
@@ -61,6 +62,12 @@ function unquote(value: string): string | null {
  */
 export function matchesText(field: string, query: string | undefined): boolean {
   if (!query) return true;
+  const trimmed = query.trim();
+  if (trimmed.startsWith("-")) {
+    const excluded = trimmed.slice(1).trim();
+    // Nothing named yet: a half-typed exclusion must not empty the list.
+    return /^"*$/.test(excluded) || !matchesText(field, excluded);
+  }
   const exact = unquote(query);
   if (exact !== null) return field.toLowerCase() === exact.toLowerCase();
   return field.toUpperCase().includes(query.toUpperCase());

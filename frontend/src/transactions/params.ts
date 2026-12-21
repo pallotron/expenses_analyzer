@@ -62,6 +62,11 @@ export function shiftMonth(p: TxParams, delta: number): TxParams {
   return { ...p, ...monthRange(Math.floor(index / 12), (index % 12) + 1) };
 }
 
+/** Whether a text filter picks rows out, rather than excluding some with a leading "-". */
+export function narrows(value: string | undefined): boolean {
+  return Boolean(value) && !value!.trimStart().startsWith("-");
+}
+
 /** Filters other than the date range: what the phone's "Filters (n)" counts. */
 export function activeFilterCount(p: TransactionsQuery): number {
   return (["merchant", "category", "tags", "min", "max", "type", "budget"] as const).filter((k) => p[k] !== undefined).length

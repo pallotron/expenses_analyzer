@@ -31,6 +31,14 @@ describe("TransactionFilters", () => {
     expect(onChange).toHaveBeenCalledWith({ merchant: "tes" });
   });
 
+  it("says that a leading minus excludes", () => {
+    setup(params(""));
+    for (const label of ["Merchant", "Category"]) {
+      expect(screen.getByLabelText(label).getAttribute("placeholder")).toBe('"exact" or -not');
+    }
+    expect(screen.getByLabelText("Tags").getAttribute("placeholder")).toBe("contains… (-not)");
+  });
+
   it("clears a filter when its box is emptied", () => {
     vi.useFakeTimers();
     const { onChange } = setup(params("merchant=tes"));

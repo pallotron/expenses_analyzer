@@ -13,7 +13,7 @@ import { usePeriods } from "../summary/queries";
 import { Editing } from "./edit/Editing";
 import { DayList } from "./DayList";
 import { defaultMonth } from "./defaultMonth";
-import { describeFilters, parseTxParams, shiftMonth, toTxSearch, transactionsApiPath, wholeMonth, type TxParams } from "./params";
+import { describeFilters, narrows, parseTxParams, shiftMonth, toTxSearch, transactionsApiPath, wholeMonth, type TxParams } from "./params";
 import { categoryTotals, merchantTotals } from "./breakdown";
 import { useLookups, useTransactions } from "./queries";
 import { TotalsStrip } from "./TotalsStrip";
@@ -100,6 +100,8 @@ export function TransactionsPage() {
   const visible = printing ? rows : rows.slice(0, shown);
   // Without a type filter the breakdown is of spending, as on the Summary.
   const income = params.type === "income";
+  const oneCategory = narrows(params.category);
+  const oneMerchant = narrows(params.merchant);
 
   // Only rows still in the list count: one deleted elsewhere drops out of the selection.
   const selectedIds = data ? data.rows.filter((r) => selected.has(r.id)).map((r) => r.id) : [];
@@ -151,7 +153,7 @@ export function TransactionsPage() {
       )}
 
       {/* A list filtered to one category or merchant has nothing to break down by it. */}
-      {data && data.count > 0 && (!params.category || !params.merchant) && (
+      {data && data.count > 0 && (!oneCategory || !oneMerchant) && (
         <div className={`flex flex-col gap-3 transition-opacity ${list.isPlaceholderData ? "opacity-60" : ""} ${breakdownOpen ? "" : "print:hidden"}`}>
           <button type="button" aria-expanded={breakdownOpen} onClick={() => setBreakdownOpen(!breakdownOpen)}
             className="inline-flex items-center gap-1 self-start text-sm text-slate-600 hover:underline print:hidden dark:text-slate-400">
@@ -159,8 +161,8 @@ export function TransactionsPage() {
             {breakdownOpen ? "Hide breakdown" : "Show breakdown"}
           </button>
           {breakdownOpen && (
-            <div className={`grid items-start gap-4 ${!params.category && !params.merchant ? "md:grid-cols-2" : ""}`}>
-              {!params.category && (
+            <div className={`grid items-start gap-4 ${!oneCategory && !oneMerchant ? "md:grid-cols-2" : ""}`}>
+              {!oneCategory && (
                 <BreakdownList title={income ? "Income categories" : "Expense categories"} tone={income ? "income" : "expense"} showShare limit={10}
                   items={categoryTotals(data.rows, income ? "income" : "expense").map((c) => ({
                     label: c.category, sublabel: income ? undefined : c.budget === "essential" ? "Ess." : "Disc.", amountCents: c.amountCents,
@@ -168,7 +170,7 @@ export function TransactionsPage() {
                     href: `?${toTxSearch({ ...params, category: quote(c.category) })}`,
                   }))} />
               )}
-              {!params.merchant && (
+              {!oneMerchant && (
                 <BreakdownList title={income ? "Top income sources" : "Top expense merchants"} tone={income ? "income" : "expense"} limit={10}
                   items={merchantTotals(data.rows, income ? "income" : "expense").map((m) => ({
                     label: m.merchant, sublabel: m.category, amountCents: m.amountCents, count: m.count,

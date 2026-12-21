@@ -180,6 +180,13 @@ describe("TransactionsPage", () => {
       await waitFor(() => expect(new URLSearchParams(location).get("merchant")).toBe('"Shop 2"'));
       await waitFor(() => expect(screen.queryByRole("button", { name: /breakdown/ })).not.toBeInTheDocument());
     });
+
+    it("still breaks down what an exclusion leaves, by category and merchant", async () => {
+      localStorage.setItem("transactions.breakdownOpen", "1");
+      renderAt("/transactions?from=2026-09-01&to=2026-09-30&category=-rent&merchant=-%22Shop+9%22", api({ rows: shops }));
+      expect(await screen.findByRole("region", { name: "Expense categories" })).toBeInTheDocument();
+      expect(screen.getByRole("region", { name: "Top expense merchants" })).toBeInTheDocument();
+    });
   });
 
   it("offers a retry when the periods fail on a bare URL", async () => {

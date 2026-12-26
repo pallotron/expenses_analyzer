@@ -62,17 +62,19 @@ export function CashFlowTiles(props: {
     { label: "Savings rate", value: formatPercent(rate), tone: rate === null ? "" : rate >= 0 ? GOOD : BAD,
       versus: null, below: props.pension && <PensionLine pension={props.pension} /> },
   ];
+  // A year's only note is the pension, which fits on the tile's line when that tile is wider.
+  const oneLine = avg === null;
   return (
-    <section aria-label="Cash flow" className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3">
+    <section aria-label="Cash flow" className={`grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3 ${oneLine ? "xl:grid-cols-[1fr_1fr_1fr_1.65fr]" : ""}`}>
       {tiles.map((t) => (
-        <div key={t.label} className="rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-800">
+        <div key={t.label} className="rounded-xl border border-slate-200 px-3 py-1.5 dark:border-slate-800">
           {/* Side by side when wide: the panel they sit in is frozen, so its height is taken from the page. */}
-          <div className="lg:flex lg:items-baseline lg:justify-between lg:gap-2">
-            <div className="text-xs uppercase tracking-wide text-slate-500">{t.label}</div>
+          <div className="lg:flex lg:flex-wrap lg:items-baseline lg:justify-between lg:gap-x-2">
+            <div className="text-xs uppercase tracking-wide text-slate-500 xl:-order-2">{t.label}</div>
             <div className={`text-xl font-semibold ${t.tone}`}>{t.value}</div>
+            {"below" in t && t.below && <div className={`lg:w-full ${oneLine ? "xl:-order-1 xl:ml-auto xl:w-auto" : ""}`}>{t.below}</div>}
           </div>
           {t.versus && <div className={`text-xs lg:text-right ${t.versus.tone || "text-slate-500"}`}>{t.versus.text}</div>}
-          {"below" in t && t.below}
         </div>
       ))}
     </section>

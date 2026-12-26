@@ -156,31 +156,30 @@ export function SummaryPage() {
     <main className={`mx-auto flex max-w-6xl flex-col gap-4 p-4 ${month === null ? "print-landscape" : ""}`.trimEnd()}>
       {printing && <PrintHeader title="Summary" scope={printScope(year, month, view.sources, view.hidden, tags.current?.patterns ?? [])} />}
       <StickyPanel label="Summary controls">
-        {/* Two rows at every width: up to twelve month chips need the whole line. */}
-        <header className="flex flex-col gap-2 print:hidden">
-          <div className="flex items-start justify-between gap-3">
-            <PeriodPicker periods={periods.data} year={year} month={view.month}
-              onChange={(y, m) => update({ year: y, month: m })} />
-            <ExportPdfButton />
-          </div>
-          <FiltersBar sources={periods.data.sources} selected={view.sources} hidden={view.hidden}
-            hiddenCents={tags.current?.hiddenCents ?? 0} hiddenIncomeCents={tags.current?.hiddenIncomeCents ?? 0} excludedPatterns={tags.current?.patterns}
-            onSources={(s) => update({ sources: s })} onHidden={(h) => update({ hidden: h })}
-            onEditHidden={() => setEditingHidden(true)} />
+        {/* Only the period and the totals stay frozen; the rest scrolls away, to leave room for the page. */}
+        <header className="flex items-start justify-between gap-3 print:hidden">
+          <PeriodPicker periods={periods.data} year={year} month={view.month}
+            onChange={(y, m) => update({ year: y, month: m })} />
+          <ExportPdfButton />
         </header>
         {data && (
-          <div className={`flex flex-col gap-2 transition-opacity ${summary.isPlaceholderData ? "opacity-60" : ""}`}>
+          <div className={`transition-opacity ${summary.isPlaceholderData ? "opacity-60" : ""}`}>
             <CashFlowTiles cashFlow={data.cashFlow} monthAverage={data.monthAverage} pension={data.pension} />
-            <SpendingSplit split={data.spendingType} pacing={data.pacing} monthView={data.month !== null} onEdit={() => setEditingBudgets(true)} />
           </div>
         )}
       </StickyPanel>
+      <div className="print:hidden">
+        <FiltersBar sources={periods.data.sources} selected={view.sources} hidden={view.hidden}
+          hiddenCents={tags.current?.hiddenCents ?? 0} hiddenIncomeCents={tags.current?.hiddenIncomeCents ?? 0} excludedPatterns={tags.current?.patterns}
+          onSources={(s) => update({ sources: s })} onHidden={(h) => update({ hidden: h })}
+          onEditHidden={() => setEditingHidden(true)} />
+      </div>
 
       {summary.error && <ErrorCard error={summary.error} onRetry={() => summary.refetch()} />}
       {!data && !summary.error && <div className="h-40 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-900" aria-busy="true" />}
       {data && (
         <div className={`flex flex-col gap-4 transition-opacity ${summary.isPlaceholderData ? "opacity-60" : ""}`}>
-          {/* Under the split, not in the frozen panel: it would fill the screen. */}
+          <SpendingSplit split={data.spendingType} pacing={data.pacing} monthView={data.month !== null} onEdit={() => setEditingBudgets(true)} />
           {data.monthlyTotals && <MonthlyChart totals={data.monthlyTotals} lastMonth={lastMonth} monthHref={monthHref} />}
           {printing ? tabs.map((t) => (
             <div key={t.id} className="flex flex-col gap-4">

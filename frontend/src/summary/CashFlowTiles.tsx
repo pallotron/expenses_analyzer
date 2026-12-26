@@ -16,7 +16,7 @@ function versusAverage(cents: number, average: number, higherIsBetter: boolean) 
 const UNRECONCILED = "A payslip's year-to-date pension does not add up for one of these months; check it on the Payslips page";
 
 /**
- * "X% with pension · Jan–Mar", under the plain rate. Its meaning is on hover
+ * "€X (Y%) with pension · Jan–Mar": saved with pension, beside or under the plain rate. Its meaning is on hover
  * and in hidden text for screen readers; the ⚠, when there is one, is a
  * button so a tap (no hover on a phone) shows why.
  */
@@ -26,9 +26,9 @@ function PensionLine(props: { pension: NonNullable<SummaryResponse["pension"]> }
   const meaning = `Adds ${formatCents(pension.pensionCents)} of pension (${pension.people.join(" and ")}) to what was saved and to income`;
   return (
     <>
-      <div className={`mt-0.5 text-xs ${pension.rate >= 0 ? GOOD : BAD}`}>
+      <div className={`text-xs lg:text-right ${pension.rate >= 0 ? GOOD : BAD}`}>
         <span title={pension.reconciled ? meaning : UNRECONCILED}>
-          {`${formatPercent(pension.rate)} with pension · ${pension.coverageLabel}`}
+          {`${formatCents(pension.savedCents, { whole: true })} (${formatPercent(pension.rate)}) with pension · ${pension.coverageLabel}`}
         </span>
         <span className="sr-only">{meaning}</span>
         {!pension.reconciled && (
@@ -62,14 +62,19 @@ export function CashFlowTiles(props: {
     { label: "Savings rate", value: formatPercent(rate), tone: rate === null ? "" : rate >= 0 ? GOOD : BAD,
       versus: null, below: props.pension && <PensionLine pension={props.pension} /> },
   ];
+  // A year's only note is the pension, which fits on the tile's line when each is as wide as its content needs.
+  const oneLine = avg === null;
   return (
-    <section aria-label="Cash flow" className="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <section aria-label="Cash flow" className={`grid grid-cols-2 gap-2 md:grid-cols-4 ${oneLine ? "xl:grid-cols-[repeat(4,auto)]" : "md:gap-3"}`}>
       {tiles.map((t) => (
-        <div key={t.label} className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
-          <div className="text-xs uppercase tracking-wide text-slate-500">{t.label}</div>
-          <div className={`mt-1 text-xl font-semibold md:text-2xl ${t.tone}`}>{t.value}</div>
-          {t.versus && <div className={`mt-0.5 text-xs ${t.versus.tone || "text-slate-500"}`}>{t.versus.text}</div>}
-          {"below" in t && t.below}
+        <div key={t.label} className="rounded-xl border border-slate-200 px-3 py-1.5 dark:border-slate-800">
+          {/* Side by side when wide: the panel they sit in is frozen, so its height is taken from the page. */}
+          <div className="lg:flex lg:flex-wrap lg:items-baseline lg:justify-between lg:gap-x-2">
+            <div className="text-xs uppercase tracking-wide text-slate-500 xl:-order-2">{t.label}</div>
+            <div className={`text-xl font-semibold ${t.tone}`}>{t.value}</div>
+            {"below" in t && t.below && <div className={`lg:w-full ${oneLine ? "xl:-order-1 xl:ml-auto xl:w-auto" : ""}`}>{t.below}</div>}
+          </div>
+          {t.versus && <div className={`text-xs lg:text-right ${t.versus.tone || "text-slate-500"}`}>{t.versus.text}</div>}
         </div>
       ))}
     </section>

@@ -1,4 +1,4 @@
-import type { Grid, PeriodsResponse, SummaryResponse } from "../../lib/types";
+import type { Grid, PeriodsResponse, SourceOwnersResponse, SummaryResponse } from "../../lib/types";
 
 export const periods: PeriodsResponse = {
   years: [{ year: 2026, months: [1, 2, 3] }, { year: 2025, months: [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12] }],
@@ -34,6 +34,7 @@ export function summary(overrides: Partial<SummaryResponse> = {}): SummaryRespon
     },
     monthAverage: null,
     pension: null,
+    payroll: null,
     hiddenCents: 124_000,
     hiddenIncomeCents: 0,
     excludedPatterns: ["emergency"],
@@ -47,7 +48,7 @@ export function summary(overrides: Partial<SummaryResponse> = {}): SummaryRespon
  */
 export function mockApi(opts: {
   periods?: PeriodsResponse; summary?: (url: URL) => SummaryResponse; status?: number;
-  tags?: string[]; saveStatus?: number;
+  tags?: string[]; saveStatus?: number; owners?: SourceOwnersResponse;
 } = {}) {
   const calls: URL[] = [];
   const saved: unknown[] = [];
@@ -59,6 +60,7 @@ export function mockApi(opts: {
     if (url.pathname === "/api/lookups") {
       return json({ categories: [], tags: opts.tags ?? [], sources: [], essentialCategories: [] });
     }
+    if (url.pathname === "/api/source-owners") return json(opts.owners ?? { sources: [], users: [] });
     if (url.pathname === "/api/budget-types") {
       return json({
         categories: [{ name: "Groceries", spendingType: "essential", expenseCount: 3 }],

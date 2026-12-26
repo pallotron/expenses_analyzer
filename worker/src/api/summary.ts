@@ -96,6 +96,36 @@ export interface PensionSummary {
   people: string[];
 }
 
+/**
+ * The Flow tab's payslip stage. It balances: gross + employer pension +
+ * adjustments = tax + pension + deductions + net.
+ */
+export interface PayrollFlow {
+  grossCents: number;
+  pensionErCents: number;
+  /** Paid in kind or refunded, so not in the gross: mostly shares sold or withheld for a vest's tax. */
+  adjustmentsCents: number;
+  taxCents: number;
+  /** Employee, AVC and employer. */
+  pensionCents: number;
+  /** Other payslip deductions, such as health insurance. */
+  deductionsCents: number;
+  netCents: number;
+  /** How much of the net was found in the bank's payCategory. */
+  landedCents: number;
+  payCategory: string | null;
+  /** Whose payslips are counted, by name. */
+  people: string[];
+  /** Months whose payslips are counted, 1–12, ascending. */
+  months: number[];
+  /** Those months in short: "Jan–Nov". */
+  coverageLabel: string;
+  /** Months with payslips whose pay is not in the bank data; left out. */
+  unpaidMonths: number[];
+  /** Payslips missing between two a person has. Their pay is still in the bank income. */
+  missing: { person: string; month: number }[];
+}
+
 export interface SpendingTrendMonth {
   /** "YYYY-MM". */
   month: string;
@@ -163,6 +193,8 @@ export interface SummaryResponse {
   monthAverage: { incomeCents: number; expensesCents: number; months: number } | null;
   /** Savings rate with pension, for the owners of the selected sources (everyone when unfiltered). */
   pension: PensionSummary | null;
+  /** From the same people's payslips. Null when they have none this year. */
+  payroll: PayrollFlow | null;
   /** Expense total the tag exclusion hides in this period and these sources. */
   hiddenCents: number;
   /** Income total it hides there; the TUI never showed this. */

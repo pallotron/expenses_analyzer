@@ -59,6 +59,10 @@ Only pension is added, never a second salary. This assumes everyone's take-home
 pay already lands in the accounts you import, so their net pay is in the bank
 figures and only the pension is missing.
 
+The Summary's **Flow** tab also uses the owners: it offers each owner their own
+flow, from the accounts they own. It leaves out a month whose net pay is not in
+the bank data yet, and says so.
+
 ## Savings rate
 
 The rate with pension uses the same base as the bank-only rate, with pension

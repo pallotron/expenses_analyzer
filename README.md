@@ -27,9 +27,10 @@ was retired. The last version with the TUI is
 
 ## Features
 
-- **Summary**: a year or a single month. Expenses, Income and Monthly tabs;
-  cash-flow tiles with the savings rate; a monthly grid per category with
-  trend arrows and anomaly highlights. Every number links to the transactions
+- **Summary**: a year or a single month. Expenses, Income, Flow and Monthly
+  tabs; cash-flow tiles with the savings rate; a monthly grid per category with
+  trend arrows and anomaly highlights. Flow is a Sankey chart from gross pay to
+  spending, for everyone or one person. Every number links to the transactions
   behind it.
 - **Transactions**: filter by date range, merchant, category, tags, amount,
   type, budget type and source. Edit, re-categorise, tag or delete one row or
@@ -44,8 +45,8 @@ was retired. The last version with the TUI is
 - **Budget types**: mark each category essential or discretionary, set an
   annual budget for each, and see the split on the Summary.
 - **Payslips**: payslip PDFs are read in the browser and only the figures are
-  saved. The Summary then shows a savings rate with pension next to the
-  bank-only one.
+  saved. The Summary then shows the savings with pension next to the
+  bank-only rate.
 - **Accounts**: say whose account each import source is, so a Summary filtered
   by source counts only the owners' pension.
 - **Hidden tags**: tag patterns (`emergency`, `trip:*`) left out of the Summary

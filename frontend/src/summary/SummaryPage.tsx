@@ -11,6 +11,7 @@ import { BreakdownList } from "./BreakdownList";
 import { CashFlowTiles } from "./CashFlowTiles";
 import { FiltersBar } from "./FiltersBar";
 import { BudgetsSheet } from "../budgets/BudgetsSheet";
+import { FlowPanel } from "./FlowPanel";
 import { HiddenTagsSheet } from "./HiddenTagsSheet";
 import { MonthlyChart } from "./MonthlyChart";
 import { MonthlyGrid } from "./MonthlyGrid";
@@ -73,6 +74,7 @@ export function SummaryPage() {
   const tabs: { id: Tab; label: string }[] = [
     { id: "expenses", label: "Expenses" },
     { id: "income", label: "Income" },
+    { id: "flow", label: "Flow" },
     ...(month === null ? [{ id: "monthly" as const, label: "Monthly" }] : []),
   ];
   const tab: Tab = tabs.some((t) => t.id === view.tab) ? view.tab : "expenses";
@@ -103,7 +105,7 @@ export function SummaryPage() {
   const data = summary.data;
   // Each number links to the transactions behind it, in the Summary's scope.
   const excludeHidden = !view.hidden && (tags.current?.patterns.length ?? 0) > 0;
-  const href = (t: Omit<DrillTarget, "year" | "month" | "sources" | "excludeHidden"> & { month?: number | null }) =>
+  const href = (t: Omit<DrillTarget, "year" | "month" | "sources" | "excludeHidden"> & { month?: number | null; sources?: string[] }) =>
     `/transactions?${toTransactionsSearch(drillDown({ year, month: view.month, sources: view.sources, excludeHidden, ...t }))}`;
   // The chart's whole-month click has no type: drop the one drillDown needs.
   const monthHref = (type: "income" | "expense" | null, m: number) => type
@@ -115,7 +117,6 @@ export function SummaryPage() {
     <>
       {id === "expenses" && (
         <>
-          {data.monthlyTotals && <MonthlyChart totals={data.monthlyTotals} lastMonth={lastMonth} monthHref={monthHref} />}
           {/* A month view is one month, not a trend. */}
           {month === null && <SpendingTrendChart trend={data.spendingTrend} />}
           <div className="grid gap-4 md:grid-cols-2">
@@ -134,6 +135,10 @@ export function SummaryPage() {
             items={data.topIncome.map((m) => ({ label: m.merchant, sublabel: m.category, amountCents: m.amountCents, count: m.txnCount, kind: "income" as const, href: href({ type: "income", merchant: m.merchant }) }))} />
         </div>
       )}
+      {id === "flow" && (
+        <FlowPanel view={view} everyone={data} onPerson={(person) => update({ person })}
+          href={(t, sources) => (t.page === "payslips" ? "/payslips" : href({ ...t, sources }))} />
+      )}
       {id === "monthly" && data.monthly && (
         <>
           <MonthlyGrid title="Monthly expenses" grid={data.monthly.expense} tone="expense" lastMonth={lastMonth}
@@ -151,30 +156,31 @@ export function SummaryPage() {
     <main className={`mx-auto flex max-w-6xl flex-col gap-4 p-4 ${month === null ? "print-landscape" : ""}`.trimEnd()}>
       {printing && <PrintHeader title="Summary" scope={printScope(year, month, view.sources, view.hidden, tags.current?.patterns ?? [])} />}
       <StickyPanel label="Summary controls">
-        {/* Two rows at every width: up to twelve month chips need the whole line. */}
-        <header className="flex flex-col gap-2 print:hidden">
-          <div className="flex items-start justify-between gap-3">
-            <PeriodPicker periods={periods.data} year={year} month={view.month}
-              onChange={(y, m) => update({ year: y, month: m })} />
-            <ExportPdfButton />
-          </div>
-          <FiltersBar sources={periods.data.sources} selected={view.sources} hidden={view.hidden}
-            hiddenCents={tags.current?.hiddenCents ?? 0} hiddenIncomeCents={tags.current?.hiddenIncomeCents ?? 0} excludedPatterns={tags.current?.patterns}
-            onSources={(s) => update({ sources: s })} onHidden={(h) => update({ hidden: h })}
-            onEditHidden={() => setEditingHidden(true)} />
+        {/* Only the period and the totals stay frozen; the rest scrolls away, to leave room for the page. */}
+        <header className="flex items-start justify-between gap-3 print:hidden">
+          <PeriodPicker periods={periods.data} year={year} month={view.month}
+            onChange={(y, m) => update({ year: y, month: m })} />
+          <ExportPdfButton />
         </header>
         {data && (
-          <div className={`flex flex-col gap-4 transition-opacity ${summary.isPlaceholderData ? "opacity-60" : ""}`}>
+          <div className={`transition-opacity ${summary.isPlaceholderData ? "opacity-60" : ""}`}>
             <CashFlowTiles cashFlow={data.cashFlow} monthAverage={data.monthAverage} pension={data.pension} />
-            <SpendingSplit split={data.spendingType} pacing={data.pacing} monthView={data.month !== null} onEdit={() => setEditingBudgets(true)} />
           </div>
         )}
       </StickyPanel>
+      <div className="print:hidden">
+        <FiltersBar sources={periods.data.sources} selected={view.sources} hidden={view.hidden}
+          hiddenCents={tags.current?.hiddenCents ?? 0} hiddenIncomeCents={tags.current?.hiddenIncomeCents ?? 0} excludedPatterns={tags.current?.patterns}
+          onSources={(s) => update({ sources: s })} onHidden={(h) => update({ hidden: h })}
+          onEditHidden={() => setEditingHidden(true)} />
+      </div>
 
       {summary.error && <ErrorCard error={summary.error} onRetry={() => summary.refetch()} />}
       {!data && !summary.error && <div className="h-40 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-900" aria-busy="true" />}
       {data && (
         <div className={`flex flex-col gap-4 transition-opacity ${summary.isPlaceholderData ? "opacity-60" : ""}`}>
+          <SpendingSplit split={data.spendingType} pacing={data.pacing} monthView={data.month !== null} onEdit={() => setEditingBudgets(true)} />
+          {data.monthlyTotals && <MonthlyChart totals={data.monthlyTotals} lastMonth={lastMonth} monthHref={monthHref} />}
           {printing ? tabs.map((t) => (
             <div key={t.id} className="flex flex-col gap-4">
               <h2 className="text-base font-semibold">{t.label}</h2>

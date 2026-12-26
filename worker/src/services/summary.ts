@@ -15,6 +15,7 @@ import { atomic } from "../db/atomic";
 import type { Db } from "../db/types";
 import { historicalStats, isAnomaly } from "../domain/anomalies";
 import { buildGrid } from "../domain/grid";
+import { payrollFlow } from "../domain/payrollFlow";
 import { pensionSavings } from "../domain/pensionSavings";
 import { spendingPacing, spendingTrend, splitFor } from "../domain/spendingPlan";
 import {
@@ -65,31 +66,30 @@ async function averageBefore(db: Db, month: string, scope: Scope): Promise<Summa
   return { incomeCents: mean((f) => f.incomeCents), expensesCents: mean((f) => f.expensesCents), months: prior.length };
 }
 
-/**
- * get_enhanced_savings_totals, for the people whose accounts are in scope:
- * everyone when no source filter is set, else the owners of the selected
- * sources (source_owners). Null when nobody, or no month, qualifies.
- */
-async function pensionFor(db: Db, q: SummaryQuery, scope: Scope): Promise<SummaryResponse["pension"]> {
-  let people: { id: number; name: string }[];
-  if (q.sources === undefined) {
-    people = await db.select({ id: users.id, name: users.displayName }).from(users);
-  } else if (q.sources.length === 0) {
-    return null;
-  } else {
-    people = await db.selectDistinct({ id: users.id, name: users.displayName })
-      .from(sourceOwners).innerJoin(users, eq(users.id, sourceOwners.userId))
-      .where(sql`${sourceOwners.source} IN (SELECT value FROM json_each(${JSON.stringify(q.sources)}))`);
-  }
-  if (people.length === 0) return null;
+interface Person { id: number; name: string }
 
-  const [flows, months] = await Promise.all([
-    netCashFlow(db, "month", { ...scope, month: undefined }),
-    db.select({
-      userId: payslips.userId, month: payslips.month, pensionEeCents: payslips.pensionEeCents, avcCents: payslips.avcCents,
-      pensionErCents: payslips.pensionErCents, ytdReconciled: payslips.ytdReconciled,
-    }).from(payslips).where(inArray(payslips.userId, people.map((p) => p.id))),
-  ]);
+/**
+ * Whose payslips count: everyone when no source filter is set, else the
+ * owners of the selected sources (source_owners).
+ */
+async function peopleInScope(db: Db, q: SummaryQuery): Promise<Person[]> {
+  if (q.sources === undefined) return db.select({ id: users.id, name: users.displayName }).from(users);
+  if (q.sources.length === 0) return [];
+  return db.selectDistinct({ id: users.id, name: users.displayName })
+    .from(sourceOwners).innerJoin(users, eq(users.id, sourceOwners.userId))
+    .where(sql`${sourceOwners.source} IN (SELECT value FROM json_each(${JSON.stringify(q.sources)}))`);
+}
+
+const payslipsOf = (db: Db, people: Person[]) =>
+  db.select().from(payslips).where(inArray(payslips.userId, people.map((p) => p.id)));
+type PayslipRow = Awaited<ReturnType<typeof payslipsOf>>[number];
+
+/** get_enhanced_savings_totals, for `people`. Null when no month qualifies. */
+async function pensionFor(
+  db: Db, q: SummaryQuery, scope: Scope, people: Person[], months: PayslipRow[],
+): Promise<SummaryResponse["pension"]> {
+  if (months.length === 0) return null;
+  const flows = await netCashFlow(db, "month", { ...scope, month: undefined });
   const result = pensionSavings(
     flows.map((f) => ({ month: f.period, incomeCents: f.incomeCents, expensesCents: f.expensesCents })),
     months.map((m) => ({ ...m, ytdReconciled: m.ytdReconciled === null ? null : Boolean(m.ytdReconciled) })),
@@ -100,6 +100,21 @@ async function pensionFor(db: Db, q: SummaryQuery, scope: Scope): Promise<Summar
   const covered = new Set(result.months.map((m) => `${q.year}-${pad(m)}`));
   const paid = new Set(months.filter((m) => covered.has(m.month)).map((m) => m.userId));
   return { ...result, people: people.filter((p) => paid.has(p.id)).map((p) => p.name).sort() };
+}
+
+/** `yearIncome` is the year's monthly income by category, when the caller already has it. */
+async function payrollFor(
+  db: Db, q: SummaryQuery, scope: Scope, people: Person[], months: PayslipRow[],
+  yearIncome: Awaited<ReturnType<typeof categoryBreakdown>> | null,
+): Promise<SummaryResponse["payroll"]> {
+  if (!months.some((m) => m.month.startsWith(`${q.year}-`))) return null;
+  const income = yearIncome ?? await categoryBreakdown(db, "month", "income", { ...scope, month: undefined });
+  const names = new Map(people.map((p) => [p.id, p.name]));
+  return payrollFlow(
+    months.map((m) => ({ ...m, person: names.get(m.userId)! })),
+    income.map((r) => ({ month: r.period, category: r.category, amountCents: r.amountCents })),
+    q.year, q.month,
+  );
 }
 
 /** `now` decides whether the year is still running, so whether it has pacing. */
@@ -148,6 +163,7 @@ export async function buildSummary(db: Db, q: SummaryQuery, now = new Date()): P
 
   let monthlyTotals: MonthTotals[] | null = null;
   let monthly: SummaryResponse["monthly"] = null;
+  let yearIncome: typeof incomeCats | null = null;
   if (yearView) {
     const [flows, expenseCells, incomeCells, history] = await Promise.all([
       netCashFlow(db, "month", scope),
@@ -155,6 +171,7 @@ export async function buildSummary(db: Db, q: SummaryQuery, now = new Date()): P
       categoryBreakdown(db, "month", "income", scope),
       categoryMonthTotalsAllTypes(db, scope),
     ]);
+    yearIncome = incomeCells;
     const byMonth = new Map(flows.map((f) => [Number(f.period.slice(5, 7)), f]));
     monthlyTotals = Array.from({ length: 12 }, (_, i) => ({
       month: i + 1,
@@ -170,7 +187,12 @@ export async function buildSummary(db: Db, q: SummaryQuery, now = new Date()): P
 
   const monthAverage = scope.month === undefined ? null : await averageBefore(db, scope.month, scope);
 
-  const pension = await pensionFor(db, q, scope);
+  const people = await peopleInScope(db, q);
+  const slips = people.length ? await payslipsOf(db, people) : [];
+  const [pension, payroll] = await Promise.all([
+    pensionFor(db, q, scope, people, slips),
+    payrollFor(db, q, scope, people, slips, yearIncome),
+  ]);
 
   return {
     year: q.year,
@@ -191,6 +213,7 @@ export async function buildSummary(db: Db, q: SummaryQuery, now = new Date()): P
     monthly,
     monthAverage,
     pension,
+    payroll,
     hiddenCents,
     hiddenIncomeCents,
     excludedPatterns: patternRows.map((p) => p.pattern),

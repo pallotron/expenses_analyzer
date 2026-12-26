@@ -64,3 +64,28 @@ describe("the Summary's pension figure", () => {
     expect((await s.pension())?.people).toEqual(["A", "B"]);
   });
 });
+
+describe("the Summary's payroll flow", () => {
+  const payroll = async (sources?: string[], month: number | null = null) => {
+    const s = setup();
+    s.sqlite.exec(`
+      INSERT INTO categories (id, name) VALUES (901, 'Salary');
+      UPDATE merchants SET category_id = 901 WHERE canonical_name IN ('Pay A', 'Pay B');
+      UPDATE payslips SET gross_cents = 700000, tax_total_cents = 140000, net_cents = 500000 WHERE user_id = 1;
+      UPDATE payslips SET gross_cents = 500000, tax_total_cents = 80000, net_cents = 400000 WHERE user_id = 2;
+      DELETE FROM payslips WHERE user_id = 2 AND month = '2026-01';
+    `);
+    return (await buildSummary(s.db, { year: 2026, month, sources, includeHidden: false })).payroll;
+  };
+
+  it("counts everyone's payslips with all sources", async () => {
+    expect(await payroll()).toMatchObject({ grossCents: 1200000, netCents: 900000, landedCents: 900000, payCategory: "Salary", months: [1, 2] });
+  });
+
+  it("follows the source filter and the month view", async () => {
+    expect(await payroll(["B Bank"])).toMatchObject({ grossCents: 500000, people: ["B"], months: [2] });
+    expect(await payroll(undefined, 1)).toMatchObject({ grossCents: 700000, landedCents: 500000, months: [1] });
+    expect(await payroll(["Kid Bank"])).toBeNull();
+    expect(await payroll([])).toBeNull();
+  });
+});

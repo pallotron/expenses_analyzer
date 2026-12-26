@@ -11,6 +11,7 @@ import { BreakdownList } from "./BreakdownList";
 import { CashFlowTiles } from "./CashFlowTiles";
 import { FiltersBar } from "./FiltersBar";
 import { BudgetsSheet } from "../budgets/BudgetsSheet";
+import { FlowPanel } from "./FlowPanel";
 import { HiddenTagsSheet } from "./HiddenTagsSheet";
 import { MonthlyChart } from "./MonthlyChart";
 import { MonthlyGrid } from "./MonthlyGrid";
@@ -73,6 +74,7 @@ export function SummaryPage() {
   const tabs: { id: Tab; label: string }[] = [
     { id: "expenses", label: "Expenses" },
     { id: "income", label: "Income" },
+    { id: "flow", label: "Flow" },
     ...(month === null ? [{ id: "monthly" as const, label: "Monthly" }] : []),
   ];
   const tab: Tab = tabs.some((t) => t.id === view.tab) ? view.tab : "expenses";
@@ -103,7 +105,7 @@ export function SummaryPage() {
   const data = summary.data;
   // Each number links to the transactions behind it, in the Summary's scope.
   const excludeHidden = !view.hidden && (tags.current?.patterns.length ?? 0) > 0;
-  const href = (t: Omit<DrillTarget, "year" | "month" | "sources" | "excludeHidden"> & { month?: number | null }) =>
+  const href = (t: Omit<DrillTarget, "year" | "month" | "sources" | "excludeHidden"> & { month?: number | null; sources?: string[] }) =>
     `/transactions?${toTransactionsSearch(drillDown({ year, month: view.month, sources: view.sources, excludeHidden, ...t }))}`;
   // The chart's whole-month click has no type: drop the one drillDown needs.
   const monthHref = (type: "income" | "expense" | null, m: number) => type
@@ -133,6 +135,10 @@ export function SummaryPage() {
           <BreakdownList title="Top income sources" tone="income"
             items={data.topIncome.map((m) => ({ label: m.merchant, sublabel: m.category, amountCents: m.amountCents, count: m.txnCount, kind: "income" as const, href: href({ type: "income", merchant: m.merchant }) }))} />
         </div>
+      )}
+      {id === "flow" && (
+        <FlowPanel view={view} everyone={data} onPerson={(person) => update({ person })}
+          href={(t, sources) => (t.page === "payslips" ? "/payslips" : href({ ...t, sources }))} />
       )}
       {id === "monthly" && data.monthly && (
         <>

@@ -4,7 +4,7 @@
  * that makes no sense falls back to its default rather than failing.
  */
 
-export const TABS = ["expenses", "income", "monthly"] as const;
+export const TABS = ["expenses", "income", "flow", "monthly"] as const;
 export type Tab = (typeof TABS)[number];
 
 export interface SummaryParams {
@@ -17,11 +17,14 @@ export interface SummaryParams {
   hidden: boolean;
   /** Which part of the dashboard is shown. Not sent to the API. */
   tab: Tab;
+  /** The Flow tab's choice of person (user id), or null for everyone. Not sent to the API. */
+  person: number | null;
 }
 
 export function parseParams(sp: URLSearchParams): SummaryParams {
   const year = sp.get("year");
   const month = Number(sp.get("month"));
+  const person = Number(sp.get("person"));
   const raw = sp.getAll("sources");
   return {
     year: year && /^\d{4}$/.test(year) ? Number(year) : null,
@@ -29,6 +32,7 @@ export function parseParams(sp: URLSearchParams): SummaryParams {
     sources: raw.length === 0 ? undefined : raw.filter((s) => s !== ""),
     hidden: sp.get("hidden") === "1",
     tab: (TABS as readonly string[]).includes(sp.get("tab") ?? "") ? sp.get("tab") as Tab : "expenses",
+    person: Number.isInteger(person) && person > 0 ? person : null,
   };
 }
 
@@ -42,9 +46,10 @@ export function toSearchParams(p: SummaryParams): URLSearchParams {
   }
   if (p.hidden) sp.set("hidden", "1");
   if (p.tab !== "expenses") sp.set("tab", p.tab);
+  if (p.person !== null) sp.set("person", String(p.person));
   return sp;
 }
 
 export function summaryApiPath(p: SummaryParams & { year: number }): string {
-  return `/api/summary?${toSearchParams({ ...p, tab: "expenses" })}`;
+  return `/api/summary?${toSearchParams({ ...p, tab: "expenses", person: null })}`;
 }

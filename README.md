@@ -27,9 +27,10 @@ was retired. The last version with the TUI is
 
 ## Features
 
-- **Summary**: a year or a single month. Expenses, Income and Monthly tabs;
-  cash-flow tiles with the savings rate; a monthly grid per category with
-  trend arrows and anomaly highlights. Every number links to the transactions
+- **Summary**: a year or a single month. Expenses, Income, Flow and Monthly
+  tabs; cash-flow tiles with the savings rate; a monthly grid per category with
+  trend arrows and anomaly highlights. Flow is a Sankey chart from gross pay to
+  spending, for everyone or one person. Every number links to the transactions
   behind it.
 - **Transactions**: filter by date range, merchant, category, tags, amount,
   type, budget type and source. Edit, re-categorise, tag or delete one row or

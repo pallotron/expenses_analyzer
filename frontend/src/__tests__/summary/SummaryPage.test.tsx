@@ -205,6 +205,9 @@ describe("SummaryPage", () => {
     expect(screen.getByRole("region", { name: "Monthly expenses" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Expense categories" })).not.toBeInTheDocument();
     await userEvent.keyboard("{ArrowLeft}");
+    await waitFor(() => expect(location).toContain("tab=flow"));
+    expect(screen.getByRole("region", { name: "Money flow" })).toBeInTheDocument();
+    await userEvent.keyboard("{ArrowLeft}");
     await waitFor(() => expect(location).toContain("tab=income"));
     expect(screen.getByRole("region", { name: "Income categories" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Income" })).toHaveFocus();

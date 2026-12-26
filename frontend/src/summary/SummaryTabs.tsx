@@ -2,7 +2,7 @@ import { useRef, type KeyboardEvent } from "react";
 import type { Tab } from "./params";
 
 /**
- * Expenses / Income / Monthly. A WAI-ARIA tab list: the current tab is the
+ * Expenses / Income / Flow / Monthly. A WAI-ARIA tab list: the current tab is the
  * only one in the tab order, and the arrow keys move between tabs.
  */
 export function SummaryTabs(props: { tabs: { id: Tab; label: string }[]; current: Tab; onChange: (t: Tab) => void }) {

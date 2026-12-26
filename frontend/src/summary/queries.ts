@@ -8,11 +8,11 @@ export function usePeriods() {
 }
 
 /** Keeps the previous view on screen while the next one loads. */
-export function useSummary(p: SummaryParams) {
+export function useSummary(p: SummaryParams, enabled = true) {
   return useQuery({
     queryKey: ["summary", p.year, p.month, p.sources ?? null, p.hidden],
     queryFn: () => getJson<SummaryResponse>(summaryApiPath({ ...p, year: p.year! })),
-    enabled: p.year !== null,
+    enabled: enabled && p.year !== null,
     placeholderData: keepPreviousData,
   });
 }

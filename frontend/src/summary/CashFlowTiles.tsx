@@ -16,7 +16,7 @@ function versusAverage(cents: number, average: number, higherIsBetter: boolean) 
 const UNRECONCILED = "A payslip's year-to-date pension does not add up for one of these months; check it on the Payslips page";
 
 /**
- * "X% with pension · Jan–Mar", under the plain rate. Its meaning is on hover
+ * "€X (Y%) with pension · Jan–Mar": saved with pension, beside or under the plain rate. Its meaning is on hover
  * and in hidden text for screen readers; the ⚠, when there is one, is a
  * button so a tap (no hover on a phone) shows why.
  */
@@ -28,7 +28,7 @@ function PensionLine(props: { pension: NonNullable<SummaryResponse["pension"]> }
     <>
       <div className={`text-xs lg:text-right ${pension.rate >= 0 ? GOOD : BAD}`}>
         <span title={pension.reconciled ? meaning : UNRECONCILED}>
-          {`${formatPercent(pension.rate)} with pension · ${pension.coverageLabel}`}
+          {`${formatCents(pension.savedCents, { whole: true })} (${formatPercent(pension.rate)}) with pension · ${pension.coverageLabel}`}
         </span>
         <span className="sr-only">{meaning}</span>
         {!pension.reconciled && (
@@ -62,10 +62,10 @@ export function CashFlowTiles(props: {
     { label: "Savings rate", value: formatPercent(rate), tone: rate === null ? "" : rate >= 0 ? GOOD : BAD,
       versus: null, below: props.pension && <PensionLine pension={props.pension} /> },
   ];
-  // A year's only note is the pension, which fits on the tile's line when that tile is wider.
+  // A year's only note is the pension, which fits on the tile's line when each is as wide as its content needs.
   const oneLine = avg === null;
   return (
-    <section aria-label="Cash flow" className={`grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3 ${oneLine ? "xl:grid-cols-[1fr_1fr_1fr_1.65fr]" : ""}`}>
+    <section aria-label="Cash flow" className={`grid grid-cols-2 gap-2 md:grid-cols-4 ${oneLine ? "xl:grid-cols-[repeat(4,auto)]" : "md:gap-3"}`}>
       {tiles.map((t) => (
         <div key={t.label} className="rounded-xl border border-slate-200 px-3 py-1.5 dark:border-slate-800">
           {/* Side by side when wide: the panel they sit in is frozen, so its height is taken from the page. */}

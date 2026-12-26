@@ -117,7 +117,6 @@ export function SummaryPage() {
     <>
       {id === "expenses" && (
         <>
-          {data.monthlyTotals && <MonthlyChart totals={data.monthlyTotals} lastMonth={lastMonth} monthHref={monthHref} />}
           {/* A month view is one month, not a trend. */}
           {month === null && <SpendingTrendChart trend={data.spendingTrend} />}
           <div className="grid gap-4 md:grid-cols-2">
@@ -181,6 +180,8 @@ export function SummaryPage() {
       {!data && !summary.error && <div className="h-40 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-900" aria-busy="true" />}
       {data && (
         <div className={`flex flex-col gap-4 transition-opacity ${summary.isPlaceholderData ? "opacity-60" : ""}`}>
+          {/* Under the split, not in the frozen panel: it would fill the screen. */}
+          {data.monthlyTotals && <MonthlyChart totals={data.monthlyTotals} lastMonth={lastMonth} monthHref={monthHref} />}
           {printing ? tabs.map((t) => (
             <div key={t.id} className="flex flex-col gap-4">
               <h2 className="text-base font-semibold">{t.label}</h2>

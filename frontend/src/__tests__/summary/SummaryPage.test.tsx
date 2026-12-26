@@ -220,6 +220,15 @@ describe("SummaryPage", () => {
     expect(screen.getByRole("tab", { name: "Income" })).toHaveAttribute("aria-selected", "true");
   });
 
+  it("keeps the monthly chart above the tabs whichever is open, and prints it once", async () => {
+    renderAt("/?year=2026&tab=income");
+    await screen.findByText("€61,400.00");
+    const chart = screen.getByRole("region", { name: "Income and expenses by month" });
+    expect(chart.compareDocumentPosition(screen.getByRole("tablist")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fire("beforeprint");
+    expect(screen.getAllByRole("region", { name: "Income and expenses by month" })).toHaveLength(1);
+  });
+
   it("has no Monthly tab in a month view, and falls back to Expenses", async () => {
     renderAt("/?year=2026&month=2&tab=monthly", mockApi({ summary: () => summary({ month: 2, monthlyTotals: null, monthly: null }) }));
     await screen.findByRole("region", { name: "Cash flow" });

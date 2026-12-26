@@ -169,7 +169,7 @@ export function SummaryPage() {
             onEditHidden={() => setEditingHidden(true)} />
         </header>
         {data && (
-          <div className={`flex flex-col gap-4 transition-opacity ${summary.isPlaceholderData ? "opacity-60" : ""}`}>
+          <div className={`flex flex-col gap-2 transition-opacity ${summary.isPlaceholderData ? "opacity-60" : ""}`}>
             <CashFlowTiles cashFlow={data.cashFlow} monthAverage={data.monthAverage} pension={data.pension} />
             <SpendingSplit split={data.spendingType} pacing={data.pacing} monthView={data.month !== null} onEdit={() => setEditingBudgets(true)} />
           </div>

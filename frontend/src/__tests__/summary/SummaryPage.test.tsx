@@ -265,13 +265,15 @@ describe("SummaryPage", () => {
   it("shows the budget used, prorated to a month in a month view", async () => {
     renderAt("/?year=2026&month=2", mockApi({ summary: () => summary({ month: 2, monthlyTotals: null, monthly: null }) }));
     // 3,400,000 / 12 = 283,333.33 cents budget; 2,410,000 essential -> 851% used
-    expect(await screen.findByText(/851% of €2,833\.33\/mo/)).toBeInTheDocument();
+    expect(await screen.findByText(/851% of €2,833\/mo/)).toBeInTheDocument();
   });
 
   it("points unclassified spend at the Budgets page", async () => {
     const split = { ...summary().spendingType, unclassifiedCents: 389_500 };
     renderAt("/?year=2026", mockApi({ summary: () => summary({ spendingType: split }) }));
     const card = await screen.findByRole("region", { name: "Essential and discretionary" });
+    expect(card).not.toHaveTextContent("no type");
+    await userEvent.click(within(card).getByRole("button", { name: "Details" }));
     expect(card).toHaveTextContent("€3,895.00 (10%) is in categories with no type, counted as discretionary.");
     expect(within(card).getByRole("link", { name: "Give them a type" })).toHaveAttribute("href", "/budgets");
   });
@@ -290,11 +292,17 @@ describe("SummaryPage", () => {
     };
     renderAt("/?year=2026", mockApi({ summary: () => summary({ pacing }) }));
     const card = await screen.findByRole("region", { name: "Essential and discretionary" });
-    // 3,400,000 × 90/365 = 838,356 cents budgeted so far.
-    expect(within(card).getByText(/€8,383\.56 budgeted so far · heading for €32,000\.00 of €34,000\.00/)).toHaveClass("text-income");
-    expect(card).toHaveTextContent("heading for €50,000.00");
-    expect(card).toHaveTextContent("Year so far: to 31 Mar, the latest expense (25% of the year). The rest of the year is projected as last year spent it.");
-    expect(card).not.toHaveTextContent("% of €34,000.00/yr");
+    expect(within(card).getByText(/heading for €32,000 of €34,000/)).toHaveClass("text-income");
+    expect(card).toHaveTextContent("heading for €50,000");
+    expect(card).not.toHaveTextContent("Year so far");
+    await userEvent.click(within(card).getByRole("button", { name: "Details" }));
+    // 3,400,000 × 90/365 = 838,356 cents budgeted so far, shown in whole euros.
+    expect(card).toHaveTextContent("Year so far: to 31 Mar, the latest expense (25% of the year). The rest of the year is projected as last year spent it. Budgeted so far: €8,384 essential.");
+    await userEvent.click(within(card).getByRole("button", { name: "Details" }));
+    expect(card).not.toHaveTextContent("Year so far");
+    fire("beforeprint");
+    expect(card).toHaveTextContent("Year so far");
+    expect(card).not.toHaveTextContent("% of €34,000/yr");
   });
 
   it("charts the split by month when there are at least two months", async () => {

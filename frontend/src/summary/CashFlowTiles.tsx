@@ -26,7 +26,7 @@ function PensionLine(props: { pension: NonNullable<SummaryResponse["pension"]> }
   const meaning = `Adds ${formatCents(pension.pensionCents)} of pension (${pension.people.join(" and ")}) to what was saved and to income`;
   return (
     <>
-      <div className={`mt-0.5 text-xs ${pension.rate >= 0 ? GOOD : BAD}`}>
+      <div className={`text-xs lg:text-right ${pension.rate >= 0 ? GOOD : BAD}`}>
         <span title={pension.reconciled ? meaning : UNRECONCILED}>
           {`${formatPercent(pension.rate)} with pension · ${pension.coverageLabel}`}
         </span>
@@ -63,12 +63,15 @@ export function CashFlowTiles(props: {
       versus: null, below: props.pension && <PensionLine pension={props.pension} /> },
   ];
   return (
-    <section aria-label="Cash flow" className="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <section aria-label="Cash flow" className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3">
       {tiles.map((t) => (
-        <div key={t.label} className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
-          <div className="text-xs uppercase tracking-wide text-slate-500">{t.label}</div>
-          <div className={`mt-1 text-xl font-semibold md:text-2xl ${t.tone}`}>{t.value}</div>
-          {t.versus && <div className={`mt-0.5 text-xs ${t.versus.tone || "text-slate-500"}`}>{t.versus.text}</div>}
+        <div key={t.label} className="rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-800">
+          {/* Side by side when wide: the panel they sit in is frozen, so its height is taken from the page. */}
+          <div className="lg:flex lg:items-baseline lg:justify-between lg:gap-2">
+            <div className="text-xs uppercase tracking-wide text-slate-500">{t.label}</div>
+            <div className={`text-xl font-semibold ${t.tone}`}>{t.value}</div>
+          </div>
+          {t.versus && <div className={`text-xs lg:text-right ${t.versus.tone || "text-slate-500"}`}>{t.versus.text}</div>}
           {"below" in t && t.below}
         </div>
       ))}
